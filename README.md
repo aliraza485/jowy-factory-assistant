@@ -6,7 +6,7 @@ A FastAPI + SQLite + OpenAI tool-calling prototype built to manage Egyptian garm
 
 ## 1. Install dependencies:
 
-   pip install fastapi uvicorn openai python-dotenv openpyxl
+   pip install -r requirements.txt
 
 ## 2. Create a .env file in the project root and add your OpenAI API key:
    
