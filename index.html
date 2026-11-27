@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jowy AI — مساعد المصنع الذكي (WhatsApp Demo)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #111b21; display: flex; justify-content: center; height: 100vh; }
+    .phone { width: 100%; max-width: 480px; background: #efeae2; display: flex; flex-direction: column; height: 100vh; box-shadow: 0 4px 24px rgba(0,0,0,0.4); }
+    .header { background: #075e54; color: #fff; padding: 14px 18px; display: flex; align-items: center; gap: 12px; }
+    .avatar { width: 40px; height: 40px; border-radius: 50%; background: #25d366; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; }
+    .header-info h3 { margin: 0; font-size: 16px; }
+    .header-info span { font-size: 12px; color: #d9fdd3; }
+    .chat { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 82%; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
+    .bot { background: #ffffff; align-self: flex-start; border-top-right-radius: 0; }
+    .user { background: #d9fdd3; align-self: flex-end; border-top-left-radius: 0; }
+    .quick { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: #f0f2f5; border-top: 1px solid #ddd; }
+    .quick button { background: #fff; border: 1px solid #075e54; color: #075e54; border-radius: 16px; padding: 5px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .input-bar { display: flex; padding: 10px; background: #f0f2f5; gap: 8px; }
+    .input-bar input { flex: 1; padding: 10px 14px; border: none; border-radius: 20px; font-size: 14px; outline: none; }
+    .input-bar button { background: #075e54; color: #fff; border: none; border-radius: 50%; width: 42px; height: 42px; cursor: pointer; font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="header">
+      <div class="avatar">J</div>
+      <div class="header-info">
+        <h3>Jowy — مساعد إدارة المصنع</h3>
+        <span>متصل الآن • بيانات المصنع الحية (SQLite)</span>
+      </div>
+    </div>
+    <div class="chat" id="chat">
+      <div class="msg bot">أهلاً يا هندسة 👋 أنا جوي، مساعدك الذكي لإدارة المصنع. اسألني عن المخزون، الطلبات، التكاليف، أو العمال!</div>
+    </div>
+   <div class="quick">
+      <button onclick="sendQuick('إيه اللي فاضل في المخزن دلوقتي؟')">📦 المخزون الحالي</button>
+      <button onclick="sendQuick('إيه حالة المبيعات وحسابات العملاء دلوقتي؟')">💰 المبيعات والعملاء</button>
+      <button onclick="sendQuick('إيه مصاريف المصنع والرواتب؟')">📊 المصاريف والرواتب</button>
+    </div>
+    <div class="input-bar">
+      <input id="input" type="text" placeholder="اكتب رسالتك هنا..." onkeydown="if(event.key==='Enter') sendMsg()" />
+      <button onclick="sendMsg()">➤</button>
+    </div>
+  </div>
+  <script>
+    const chat = document.getElementById('chat');
+    const input = document.getElementById('input');
+
+    function formatText(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/^### (.+)$/gm, "<strong>$1</strong>");
+    }
+
+    function addMsg(text, cls) {
+      const div = document.createElement('div');
+      div.className = 'msg ' + cls;
+      div.innerHTML = formatText(text);
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+
+    function sendQuick(text) { input.value = text; sendMsg(); }
+
+    async function sendMsg() {
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      addMsg(text, 'user');
+      const loading = addMsg('جاري مراجعة بيانات المصنع...', 'bot');
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: 'factory_owner', message: text })
+        });
+        const data = await res.json();
+        const reply = data.reply || data.response || JSON.stringify(data);
+        loading.innerHTML = formatText(reply);
+      } catch (e) {
+        loading.textContent = 'حصل خطأ في الاتصال بالسيرفر.';
+      }
+      chat.scrollTop = chat.scrollHeight;
+    }
+  </script>
+</body>
+</html>
